@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, X } from "lucide-react";
+import { Bell, Loader2, X } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -16,7 +16,7 @@ import {
   useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
 } from "@/hooks/notifications/use-notification-mutations";
-import { useNotificationsQuery } from "@/hooks/notifications/use-notifications-query";
+import { useInfiniteNotificationsQuery } from "@/hooks/notifications/use-notifications-query";
 import { formatNotificationTime } from "@/lib/parse-notifications-response";
 import { getNotificationRoute } from "@/lib/notification-navigation";
 import { cn } from "@/lib/utils";
@@ -108,21 +108,39 @@ function NotificationRow({
 export default function NotificationsPopover() {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   const { data: count = 0 } = useNotificationCountQuery();
   const {
     data,
     isLoading,
     isError,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
     refetch,
-  } = useNotificationsQuery(isOpen);
+  } = useInfiniteNotificationsQuery(isOpen);
 
   const markAsReadMutation = useMarkNotificationReadMutation();
   const markAllAsReadMutation = useMarkAllNotificationsReadMutation();
   const clearAllMutation = useClearAllNotificationsMutation();
   const deleteMutation = useDeleteNotificationMutation();
 
-  const notifications = data?.notifications ?? [];
+  const notifications = useMemo(() => {
+    if (!data?.pages) return [];
+    const all = data.pages.flatMap((page) => page.notifications);
+    // Deduplicate notifications by id in case of overlap
+    const seen = new Set<string>();
+    const unique: AppNotification[] = [];
+    for (const item of all) {
+      if (!seen.has(item.id)) {
+        seen.add(item.id);
+        unique.push(item);
+      }
+    }
+    return unique;
+  }, [data]);
+
   const deletingNotificationId =
     deleteMutation.isPending && deleteMutation.variables
       ? deleteMutation.variables
@@ -143,6 +161,26 @@ export default function NotificationsPopover() {
     setIsOpen(false);
     router.push(route);
   };
+
+  const handleScroll = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (!el || !hasNextPage || isFetchingNextPage) return;
+
+    const scrollBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    // Trigger when user is within 50px of the bottom
+    if (scrollBottom <= 50) {
+      void fetchNextPage();
+    }
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  // If contents don't fill the container yet and hasNextPage is true, fetch next batch
+  useEffect(() => {
+    if (!isOpen || !hasNextPage || isFetchingNextPage || isLoading) return;
+    const el = scrollContainerRef.current;
+    if (el && el.scrollHeight <= el.clientHeight) {
+      void fetchNextPage();
+    }
+  }, [isOpen, hasNextPage, isFetchingNextPage, isLoading, notifications.length, fetchNextPage]);
 
   return (
     <DropdownMenu open={isOpen} onOpenChange={handleOpenChange}>
@@ -202,7 +240,11 @@ export default function NotificationsPopover() {
             ) : null}
           </div>
 
-          <div className="mt-[15px] flex max-h-[344px] flex-col overflow-y-auto pr-0">
+          <div
+            ref={scrollContainerRef}
+            onScroll={handleScroll}
+            className="mt-[15px] flex max-h-[344px] flex-col overflow-y-auto pr-0"
+          >
             {isLoading ? (
               <p className="py-6 text-center text-[13px] text-black/50">
                 Loading notifications...
@@ -235,6 +277,13 @@ export default function NotificationsPopover() {
                   />
                 ))
               : null}
+
+            {isFetchingNextPage ? (
+              <div className="flex items-center justify-center gap-2 py-3 text-black/50">
+                <Loader2 className="h-4 w-4 animate-spin text-[#005864]" />
+                <span className="text-[12px] font-[500]">Loading more...</span>
+              </div>
+            ) : null}
           </div>
         </div>
       </DropdownMenuContent>

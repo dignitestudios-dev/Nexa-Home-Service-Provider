@@ -79,7 +79,7 @@ export default function ChangePasswordPage() {
       >
         <SettingsPasswordField
           id="current-password"
-          label="Password"
+          label="Current Password"
           placeholder="Enter current password"
           error={errors.password?.message}
           registration={register("password")}
@@ -91,7 +91,7 @@ export default function ChangePasswordPage() {
 
         <SettingsPasswordField
           id="new-password"
-          label="Password"
+          label="New Password"
           placeholder="Enter new password"
           error={errors.newPassword?.message}
           registration={register("newPassword")}
@@ -99,7 +99,7 @@ export default function ChangePasswordPage() {
 
         <SettingsPasswordField
           id="confirm-password"
-          label="Password"
+          label="Confirm Password"
           placeholder="Confirm new password"
           error={errors.confirmPassword?.message}
           registration={register("confirmPassword")}

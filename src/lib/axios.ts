@@ -110,19 +110,19 @@ API.interceptors.response.use(
 
   (error) => {
 
-   if (error?.response?.status === 403 || error?.response?.status === 401) {
-  const requestUrl = error?.config?.url || "";
-  const isAuthRequest = requestUrl.startsWith("/auth/");
-  const isLoginRoute = window.location.pathname === "/auth/login";
+    if (error?.response?.status === 401) {
+      const requestUrl = error?.config?.url || "";
+      const isAuthRequest = requestUrl.startsWith("/auth/");
+      const isLoginRoute = window.location.pathname === "/auth/login";
 
-  if (!isAuthRequest && !isLoginRoute) {
-    clearAuthTokenCookie();
+      if (!isAuthRequest && !isLoginRoute) {
+        clearAuthTokenCookie();
 
-    if (typeof window !== "undefined") {
-      window.location.href = "/auth/login";
+        if (typeof window !== "undefined") {
+          window.location.href = "/auth/login";
+        }
+      }
     }
-  }
-}
 
     return Promise.reject(error);
 

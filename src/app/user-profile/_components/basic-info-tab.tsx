@@ -1,6 +1,8 @@
 "use client";
 
+import { useIsMutating } from "@tanstack/react-query";
 import { useCurrentUserQuery } from "@/hooks/user/use-current-user-query";
+import { UPDATE_PROFILE_MUTATION_KEY } from "@/hooks/user/use-update-profile-mutation";
 import type { User } from "@/store/slices/auth-slice";
 
 type BasicInfoTabProps = {
@@ -22,12 +24,18 @@ function ServiceSkeleton() {
 }
 
 export function BasicInfoTab({ overview, user: userProp }: BasicInfoTabProps) {
-  const { data: currentUser, isLoading: isUserLoading } = useCurrentUserQuery();
+  const { data: currentUser, isLoading: isUserLoading, isFetching: isUserFetching } = useCurrentUserQuery();
+  const isUpdatingProfile = useIsMutating({ mutationKey: UPDATE_PROFILE_MUTATION_KEY }) > 0;
 
   const user = userProp ?? currentUser;
   const selectedCategories = (user?.selectedCategories ?? []).filter((category) =>
     category.name.trim(),
   );
+
+  const isServicesLoading =
+    isUserLoading ||
+    isUpdatingProfile ||
+    (isUserFetching && selectedCategories.length === 0);
 
   return (
     <div className="flex min-w-0 flex-col gap-8">
@@ -40,7 +48,7 @@ export function BasicInfoTab({ overview, user: userProp }: BasicInfoTabProps) {
 
       <div className="flex flex-col gap-4">
         <h3 className="text-[20px] font-bold leading-[22px] text-black">Services</h3>
-        {isUserLoading ? (
+        {isServicesLoading ? (
           <ServiceSkeleton />
         ) : selectedCategories.length > 0 ? (
           <div className="flex flex-wrap gap-[7px]">

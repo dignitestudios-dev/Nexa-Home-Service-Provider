@@ -442,6 +442,10 @@ export default function EditProfileDialog({
                 <div className="mt-4 max-h-[130px] space-y-3 overflow-y-auto pr-1">
                   {categoriesLoading ? (
                     <p className="text-sm text-black/60">Loading...</p>
+                  ) : filteredServices.length === 0 ? (
+                    <p className="py-2 text-center text-sm text-black/60">
+                      No category found
+                    </p>
                   ) : (
                     filteredServices.map((category) => {
                       const checked = categoryIDs.includes(category._id);

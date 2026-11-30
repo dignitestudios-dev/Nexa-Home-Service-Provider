@@ -14,6 +14,15 @@ export type AppNotification = {
   metadata: NotificationMetadata | null;
 };
 
+export type NotificationPagination = {
+  itemsPerPage?: number;
+  currentPage?: number;
+  totalItems?: number;
+  totalPages?: number;
+  hasNextPage?: boolean;
+};
+
 export type NotificationsResult = {
   notifications: AppNotification[];
+  pagination?: NotificationPagination;
 };
