@@ -14,16 +14,31 @@ import {
 import type { RootState } from "@/store/index";
 import { singUp } from "@/store/slices/auth-slice";
 
+export const UPDATE_PROFILE_MUTATION_KEY = ["user", "update-profile"] as const;
+
 export function useUpdateProfileMutation() {
   const dispatch = useDispatch();
   const queryClient = useQueryClient();
   const currentUser = useSelector((state: RootState) => state.auth.user);
 
   return useMutation({
+    mutationKey: UPDATE_PROFILE_MUTATION_KEY,
     mutationFn: (payload: UpdateProfilePayload) =>
       userService.updateProfile(payload),
-    onSuccess: (response, variables) => {
-      const parsedUser = parseUserProfileFromResponse(response);
+    onSuccess: async (response, variables) => {
+      let parsedUser = parseUserProfileFromResponse(response);
+
+      if (!parsedUser || !parsedUser.selectedCategories || parsedUser.selectedCategories.length === 0) {
+        try {
+          const ownResponse = await userService.getOwn();
+          const freshUser = parseUserProfileFromResponse(ownResponse);
+          if (freshUser) {
+            parsedUser = freshUser;
+          }
+        } catch {
+          // fallback to response or existing
+        }
+      }
 
       if (parsedUser) {
         queryClient.setQueryData(CURRENT_USER_QUERY_KEY, parsedUser);

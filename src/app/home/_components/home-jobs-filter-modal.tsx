@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { useCurrentUserQuery } from "@/hooks/user/use-current-user-query";
 import { useGetCategories } from "@/lib/category-query";
 import { toast } from "@/lib/toast";
 import {
@@ -39,9 +40,35 @@ export default function HomeJobsFilterModal({
   onApply,
 }: HomeJobsFilterModalProps) {
   const [draftFilters, setDraftFilters] = useState<JobFilters>(appliedFilters);
+  const { data: user, isLoading: isUserLoading } = useCurrentUserQuery();
   const { data: categoriesResponse, isLoading: categoriesLoading } =
     useGetCategories(1, 100);
-  const categories = categoriesResponse?.data ?? [];
+  const allCategories = categoriesResponse?.data ?? [];
+
+  const userCategories = useMemo(() => {
+    const selected = user?.selectedCategories ?? [];
+    if (selected.length === 0) return [];
+
+    return selected
+      .map((cat) => {
+        const id = cat.id?.trim();
+        if (!id) return null;
+
+        // Try to find the category details from the fetched categories list for updated name
+        const match = allCategories.find((item) => item._id === id);
+        return {
+          _id: id,
+          name: match?.name || cat.name || id,
+        };
+      })
+      .filter((cat): cat is { _id: string; name: string } => Boolean(cat));
+  }, [user?.selectedCategories, allCategories]);
+
+  const isCategoriesLoading = isUserLoading || (userCategories.length === 0 && categoriesLoading);
+  const maxAllowedCategories = Math.min(
+    MAX_FILTER_CATEGORIES,
+    Math.max(userCategories.length, 1),
+  );
 
   useEffect(() => {
     if (open) {
@@ -60,8 +87,8 @@ export default function HomeJobsFilterModal({
         };
       }
 
-      if (current.categoryIds.length >= MAX_FILTER_CATEGORIES) {
-        toast.error(`You can select up to ${MAX_FILTER_CATEGORIES} categories.`);
+      if (current.categoryIds.length >= maxAllowedCategories) {
+        toast.error(`You can select up to ${maxAllowedCategories} categories.`);
         return current;
       }
 
@@ -83,10 +110,13 @@ export default function HomeJobsFilterModal({
   };
 
   const handleResetAll = () => {
-    setDraftFilters({
+    const resetFilters: JobFilters = {
       ...DEFAULT_JOB_FILTERS,
       categoryIds: [],
-    });
+    };
+    setDraftFilters(resetFilters);
+    onApply(resetFilters);
+    onOpenChange(false);
   };
 
   return (
@@ -154,22 +184,24 @@ export default function HomeJobsFilterModal({
               </h3>
               {draftFilters.categoryIds.length > 0 ? (
                 <span className="text-[12px] font-medium text-[#005864]">
-                  {draftFilters.categoryIds.length}/{MAX_FILTER_CATEGORIES} selected
+                  {draftFilters.categoryIds.length}/{maxAllowedCategories} selected
                 </span>
               ) : null}
             </div>
 
             <p className="mt-1 text-[12.5px] leading-4 text-black/60">
-              Select 1 to {MAX_FILTER_CATEGORIES} categories.
+              {userCategories.length <= 1
+                ? "Select a category to filter."
+                : `Select 1 to ${maxAllowedCategories} categories.`}
             </p>
 
             <div className="mt-2.5 max-h-[170px] space-y-1.5 overflow-y-auto rounded-[10px] border border-black/8 bg-[#FBFBFA] p-3 pr-2">
-              {categoriesLoading ? (
+              {isCategoriesLoading ? (
                 <p className="py-2 text-center text-[13px] text-black/50">
                   Loading categories...
                 </p>
-              ) : categories.length > 0 ? (
-                categories.map((category) => (
+              ) : userCategories.length > 0 ? (
+                userCategories.map((category) => (
                   <label
                     key={category._id}
                     className="flex cursor-pointer items-center gap-2.5 py-1 text-[13.5px] text-[#1C1C1C] hover:text-[#005864] transition-colors"
@@ -185,7 +217,7 @@ export default function HomeJobsFilterModal({
                 ))
               ) : (
                 <p className="py-2 text-center text-[13px] text-black/50">
-                  No categories available.
+                  No categories selected yet.
                 </p>
               )}
             </div>

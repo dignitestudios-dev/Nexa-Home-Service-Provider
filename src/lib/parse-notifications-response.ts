@@ -1,6 +1,7 @@
 import type {
   AppNotification,
   NotificationMetadata,
+  NotificationPagination,
   NotificationsResult,
 } from "@/types/notification.types";
 
@@ -140,6 +141,72 @@ export function formatNotificationTime(value: string): string {
   });
 }
 
+function parsePagination(data: unknown): NotificationPagination | undefined {
+  const record = getRecord(data);
+  if (!record) return undefined;
+
+  const nested = getRecord(record.data);
+  const paginationObj =
+    getRecord(record.pagination) ??
+    getRecord(nested?.pagination) ??
+    getRecord(record.meta) ??
+    getRecord(nested?.meta) ??
+    record;
+
+  const itemsPerPage = Number(
+    paginationObj.itemsPerPage ??
+      paginationObj.limit ??
+      paginationObj.perPage ??
+      paginationObj.pageSize,
+  );
+  const currentPage = Number(
+    paginationObj.currentPage ??
+      paginationObj.page ??
+      paginationObj.pageNumber,
+  );
+  const totalItems = Number(
+    paginationObj.totalItems ??
+      paginationObj.total ??
+      paginationObj.count,
+  );
+  const totalPages = Number(
+    paginationObj.totalPages ??
+      paginationObj.pages ??
+      paginationObj.pageCount,
+  );
+
+  const hasItemsPerPage = Number.isFinite(itemsPerPage) && itemsPerPage > 0;
+  const hasCurrentPage = Number.isFinite(currentPage) && currentPage > 0;
+  const hasTotalItems = Number.isFinite(totalItems) && totalItems >= 0;
+  const hasTotalPages = Number.isFinite(totalPages) && totalPages > 0;
+
+  if (!hasItemsPerPage && !hasCurrentPage && !hasTotalItems && !hasTotalPages) {
+    return undefined;
+  }
+
+  const computedTotalPages =
+    hasTotalPages
+      ? totalPages
+      : hasTotalItems && hasItemsPerPage
+        ? Math.ceil(totalItems / itemsPerPage)
+        : undefined;
+
+  const hasNextPage =
+    typeof paginationObj.hasNextPage === "boolean"
+      ? paginationObj.hasNextPage
+      : hasCurrentPage && computedTotalPages
+        ? currentPage < computedTotalPages
+        : undefined;
+
+  return {
+    itemsPerPage: hasItemsPerPage ? itemsPerPage : undefined,
+    currentPage: hasCurrentPage ? currentPage : undefined,
+    totalItems: hasTotalItems ? totalItems : undefined,
+    totalPages: computedTotalPages,
+    hasNextPage,
+  };
+}
+
 export function parseNotificationsFromResponse(
   data: unknown,
 ): NotificationsResult {
@@ -147,7 +214,9 @@ export function parseNotificationsFromResponse(
     .map(parseNotification)
     .filter((item): item is AppNotification => Boolean(item));
 
-  return { notifications };
+  const pagination = parsePagination(data);
+
+  return { notifications, pagination };
 }
 
 export function parseNotificationCountFromResponse(data: unknown): number {
