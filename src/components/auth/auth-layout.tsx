@@ -27,7 +27,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <div className="relative z-10 flex w-full flex-col items-center">
             {/* Homeowner sign-up link */}
             <p className="mb-4 text-sm text-white/90 font-normal leading-relaxed">
-              Click here if you want to sign up as an homeowner
+             Click Here If You Want To Sign Up As A Homeowner
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full">
