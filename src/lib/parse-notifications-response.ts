@@ -130,14 +130,19 @@ function parseNotification(raw: unknown): AppNotification | null {
 }
 
 export function formatNotificationTime(value: string): string {
-  if (!value.trim()) return "";
+  if (!value?.trim()) return "";
 
   const date = new Date(value);
+
   if (Number.isNaN(date.getTime())) return value;
 
-  return date.toLocaleTimeString("en-US", {
+  return date.toLocaleString("en-US", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    hour12: true,
   });
 }
 
