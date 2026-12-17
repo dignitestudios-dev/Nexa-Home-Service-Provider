@@ -40,7 +40,7 @@ function NotificationRow({
   const route = getNotificationRoute(metadata);
 
   return (
-    <div className="group relative min-h-[74px] border-b border-[#E4E4E4] py-0 pt-4 last:border-b-0">
+    <div className="group relative min-h-[85px] border-b border-[#E4E4E4] pb-4 pt-4 last:border-b-0">
       <button
         type="button"
         disabled={isUpdating}
