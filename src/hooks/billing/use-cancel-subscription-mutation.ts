@@ -22,3 +22,18 @@ export function useCancelSubscriptionMutation() {
     },
   });
 }
+
+export function useCancelSubscriptionByUserMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (planId: string) =>
+      billingService.cancelSubscriptionByUser({ planId }),
+    onSuccess: (response) => {
+      void queryClient.invalidateQueries({
+        queryKey: SUBSCRIPTION_PLANS_QUERY_KEY,
+      });
+      toast.fromApiSuccess(response, "Subscription cancelled successfully.");
+    },
+  });
+}

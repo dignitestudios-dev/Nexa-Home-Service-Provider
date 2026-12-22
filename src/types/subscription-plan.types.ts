@@ -25,6 +25,7 @@ export type SubscriptionPlan = {
   sortIndex: number;
   priceId: string;
   isSubscribed: boolean;
+  cancelledByUser: boolean;
   isBadgeEligible: boolean;
   badgeEligibility?: BadgeEligibility;
   metadata: SubscriptionPlanMetadata;

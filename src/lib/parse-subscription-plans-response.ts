@@ -103,6 +103,12 @@ function parsePlanItem(value: unknown): SubscriptionPlan | null {
     sortIndex: toNumber(item.sortIndex),
     priceId: typeof item.priceId === "string" ? item.priceId : "",
     isSubscribed: toBoolean(item.is_subscribed ?? item.isSubscribed),
+    cancelledByUser: toBoolean(
+      item.cancelledbyuser ??
+        item.cancelledByUser ??
+        item.cancelled_by_user ??
+        false,
+    ),
     isBadgeEligible: toBoolean(
       item.isBagdeEligible ??
         item.isBadgeEligible ??
