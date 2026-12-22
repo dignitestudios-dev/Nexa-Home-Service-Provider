@@ -46,6 +46,14 @@ export const billingService = {
     return data;
   },
 
+  cancelSubscriptionByUser: async (payload: CancelSubscriptionPayload) => {
+    const { data } = await API.post(
+      "/billing/subscription-cancel-by-user",
+      payload,
+    );
+    return data;
+  },
+
   purchaseSubscription: async (payload: PurchaseSubscriptionPayload) => {
     const { data } = await API.post("/billing/subscription-purchase", payload);
     return data;

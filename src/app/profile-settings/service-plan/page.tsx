@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 
 import SettingsSubscriptionPlan from "../_components/settings-subscription-plan";
-import { useCancelSubscriptionMutation } from "@/hooks/billing/use-cancel-subscription-mutation";
+import { useCancelSubscriptionByUserMutation } from "@/hooks/billing/use-cancel-subscription-mutation";
 import { usePurchaseSubscriptionMutation } from "@/hooks/billing/use-purchase-subscription-mutation";
 import { useSubscriptionPlansQuery } from "@/hooks/billing/use-subscription-plans-query";
 
 export default function ServicePlanPage() {
   const { data: plans = [], isLoading, isError, refetch } =
     useSubscriptionPlansQuery({ type: "category" });
-  const cancelSubscriptionMutation = useCancelSubscriptionMutation();
+  const cancelSubscriptionMutation = useCancelSubscriptionByUserMutation();
   const purchaseSubscriptionMutation = usePurchaseSubscriptionMutation();
 
   const defaultSelectedPlanId = useMemo(() => {

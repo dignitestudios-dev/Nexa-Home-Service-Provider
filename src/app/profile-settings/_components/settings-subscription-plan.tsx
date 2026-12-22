@@ -185,14 +185,17 @@ export default function SettingsSubscriptionPlan({
         ? ""
         : "Choose a plan to get started.");
   const isPlanSubscribed = selectedPlan?.isSubscribed ?? false;
+  const isCancelledByUser = selectedPlan?.cancelledByUser ?? false;
   const isBadgeEligible =
     variant === "verified-badge" ? isEligibleForBadge : true;
-  const showCancelButton = Boolean(selectedPlan && isPlanSubscribed && variant === "verified-badge");
+  const showCancelButton = Boolean(
+    selectedPlan && isPlanSubscribed && variant !== "verified-badge-onboard",
+  );
   const showBuyButton = Boolean(selectedPlan && !isPlanSubscribed && variant !== "verified-badge-onboard");
   const isBuyNowDisabled = isPurchasing || !isBadgeEligible;
 
   const handleCancelSubscription = () => {
-    if (!selectedPlan?.id || isCancelling) return;
+    if (!selectedPlan?.id || isCancelling || isCancelledByUser) return;
     setIsCancelDialogOpen(true);
   };
 
@@ -391,13 +394,17 @@ export default function SettingsSubscriptionPlan({
               <Button
                 type="button"
                 onClick={handleCancelSubscription}
-                disabled={isCancelling}
+                disabled={isCancelling || isCancelledByUser}
                 className={`w-full cursor-pointer rounded-[12px] bg-[#005864] px-[10px] font-[600] capitalize text-white hover:bg-[#004d57] disabled:cursor-not-allowed disabled:opacity-60 ${compact
                   ? "h-10 py-2 text-[14px] leading-[18px]"
                   : "h-12 py-3 text-[16px] leading-5"
                   }`}
               >
-                {isCancelling ? "Cancelling..." : "Cancel Subscription"}
+                {isCancelling
+                  ? "Cancelling..."
+                  : isCancelledByUser
+                    ? "Subscription Cancelled"
+                    : "Cancel Subscription"}
               </Button>
             </div>
           ) : null}
