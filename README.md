@@ -57,7 +57,6 @@ Nexa-Home-Service-Provider/
 ├── public/                         # Static assets (images, icons, illustrations)
 ├── src/
 │   ├── app/                        # Next.js App Router pages and route-scoped components
-│   │   ├── app/                    # Dashboard & analytics views (lead performance, revenue, insights)
 │   │   ├── auth/                   # Auth pages (login, register, OTP, email/password verification)
 │   │   ├── credit-plans/           # Credit package selection pages
 │   │   ├── home/                   # Main provider feed, job filters, stats, and notifications popover
